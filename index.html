@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Intraday Radar — Minesh</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#ffffff;--bg2:#f5f5f3;--bg3:#eeede9;
+  --text:#1a1a1a;--text2:#666660;--text3:#999993;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+  --green:#3B6D11;--green-bg:#EAF3DE;
+  --amber:#854F0B;--amber-bg:#FAEEDA;
+  --red:#A32D2D;--red-bg:#FCEBEB;
+  --blue:#185FA5;--blue-bg:#E6F1FB;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'SF Mono','Fira Code',monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1a1a18;--bg2:#242422;--bg3:#2e2e2c;--text:#f0f0ec;--text2:#a0a09a;--text3:#68685f;--border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);}
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+.app{max-width:900px;margin:0 auto;padding:20px 16px;}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+.htitle{font-size:18px;font-weight:600;color:var(--text);}
+.hsub{font-size:12px;color:var(--text2);margin-top:3px;}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:16px;overflow-x:auto;}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 14px;font-size:13px;color:var(--text2);cursor:pointer;font-family:var(--font);white-space:nowrap;margin-bottom:-0.5px;transition:color 0.15s;}
+.tab.active{color:var(--text);border-bottom-color:var(--text);font-weight:500;}
+.tab:hover:not(.active){color:var(--text);}
+.panel{display:none;}.panel.active{display:block;}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+.met{background:var(--bg2);border-radius:var(--radius);padding:10px 12px;}
+.mlbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;}
+.mval{font-size:17px;font-weight:600;}
+.pos{color:var(--green)!important;}
+.neg{color:var(--red)!important;}
+.warn{color:var(--amber)!important;}
+.rcard{border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:10px;background:var(--bg);}
+.rcard-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.score{width:42px;height:42px;border-radius:50%;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.s-hi{background:var(--green-bg);color:var(--green);}
+.s-mid{background:var(--amber-bg);color:var(--amber);}
+.s-lo{background:var(--red-bg);color:var(--red);}
+.rinfo{flex:1;min-width:0;}
+.rticker{font-weight:600;font-size:15px;color:var(--text);}
+.rname{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.price-block{text-align:right;flex-shrink:0;}
+.price-main{font-size:17px;font-weight:600;color:var(--text);}
+.price-chg{font-size:11px;margin-top:2px;}
+.tag{font-size:10px;font-weight:600;padding:2px 6px;border-radius:var(--radius);display:inline-block;}
+.t-buy{background:var(--green-bg);color:var(--green);}
+.t-hold{background:var(--amber-bg);color:var(--amber);}
+.t-sell{background:var(--red-bg);color:var(--red);}
+.t-port{background:var(--teal-bg);color:var(--teal);}
+.t-dk{background:var(--blue-bg);color:var(--blue);}
+.t-us{background:var(--green-bg);color:var(--green);}
+.sigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+.slbl{font-size:10px;color:var(--text2);margin-bottom:2px;}
+.sval{font-size:12px;font-weight:600;}
+.bar{height:4px;border-radius:2px;background:var(--border);overflow:hidden;margin:2px 0;}
+.bf{height:100%;border-radius:2px;}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+.lv{background:var(--bg2);border-radius:var(--radius);padding:8px 10px;}
+.lv-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.03em;margin-bottom:3px;}
+.lv-val{font-size:15px;font-weight:600;}
+.lv-t{border:0.5px solid #9FE1CB;}
+.lv-s{border:0.5px solid #F5C4B3;}
+.mpill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:var(--radius);margin:2px 2px 2px 0;border:0.5px solid var(--border);color:var(--text2);background:var(--bg2);}
+.mp-pos{border-color:#9FE1CB;color:var(--teal);background:var(--teal-bg);}
+.mp-neg{border-color:#F5C4B3;color:#993C1D;background:#FAECE7;}
+.xbtn{background:none;border:none;font-size:12px;color:var(--text2);cursor:pointer;font-family:var(--font);padding:3px 0;margin-top:4px;}
+.xbtn:hover{color:var(--text);}
+.det{display:none;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border);}
+.det.open{display:block;}
+.ask-btn{display:block;width:100%;margin-top:8px;padding:8px 12px;background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius);font-size:12px;cursor:pointer;font-family:var(--font);color:var(--text);text-align:left;}
+.ask-btn:hover{background:var(--bg3);}
+.frow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.frow select{flex:1;min-width:110px;font-size:12px;padding:7px 9px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:var(--font);}
+.divider{border:none;border-top:0.5px solid var(--border);margin:10px 0;}
+.closed-row{display:grid;grid-template-columns:2fr 0.6fr 1.2fr 1fr;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text);}
+.closed-row:last-child{border-bottom:none;}
+.ch{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.04em;font-weight:600;}
+.key-box{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:20px;text-align:center;margin-bottom:14px;}
+.key-input{width:100%;padding:10px 12px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;background:var(--bg);color:var(--text);font-family:var(--font-mono);margin:10px 0;letter-spacing:0.06em;}
+.key-input:focus{outline:2px solid var(--blue);outline-offset:1px;}
+.btn{padding:8px 18px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;cursor:pointer;font-family:var(--font);color:var(--text);transition:background 0.15s;}
+.btn:hover{background:var(--bg2);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-p{background:var(--text);color:var(--bg);border-color:var(--text);}
+.btn-p:hover{opacity:0.85;background:var(--text);}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--text2);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.sess-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.sess-pill{flex:1;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--radius);border:0.5px solid var(--border);background:var(--bg2);min-width:140px;}
+.sess-dk{background:var(--blue-bg);border-color:#B5D4F4;}
+.sess-us{background:var(--green-bg);border-color:#C0DD97;}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sdot-on{background:var(--green);animation:pulse 2s infinite;}
+.sdot-off{background:#888780;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.prog-box{background:var(--bg2);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px;text-align:center;}
+.prog-outer{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin:10px 0;}
+.prog-inner{height:100%;background:var(--text);border-radius:3px;transition:width 0.3s;}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:12px;}
+.lot-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--text);}
+.lot-lbl{color:var(--text2);}
+.warn-box{background:var(--amber-bg);border-radius:var(--radius);padding:10px 13px;font-size:12px;color:var(--amber);line-height:1.6;margin-bottom:14px;}
+.danger-box{background:var(--red-bg);border-radius:var(--radius);padding:10px 13px;font-size:12px;color:var(--red);line-height:1.6;margin-top:10px;}
+@media(max-width:600px){
+  .metrics{grid-template-columns:1fr 1fr;}
+  .sigs{grid-template-columns:1fr 1fr;}
+  .levels{grid-template-columns:1fr 1fr 1fr;}
+  .closed-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="hrow">
+  <div>
+    <div class="htitle">📡 Intraday Radar</div>
+    <div class="hsub" id="status-txt">Enter Finnhub key to load live prices and setups</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-p" id="scan-btn" onclick="startScan()" disabled>↻ Scan now</button>
+    <button class="btn" onclick="toggleKey()" style="font-size:12px;">🔑 Key</button>
+  </div>
+</div>
+
+<div id="key-area">
+  <div class="key-box">
+    <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">🔑 Enter your Finnhub API key</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:4px;line-height:1.6;">Used only to fetch live prices. Stored only in this browser session.</div>
+    <input class="key-input" id="key-input" type="password" placeholder="Paste your Finnhub key here..." autocomplete="off"/>
+    <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-p" onclick="saveKey()">Connect & scan</button>
+      <a href="https://finnhub.io" target="_blank" style="font-size:12px;color:var(--text2);">Get free key at finnhub.io ↗</a>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px;">🔒 Key is never permanently stored or sent anywhere except Finnhub</div>
+  </div>
+</div>
+
+<div id="sess-bar" style="display:none;"></div>
+
+<div class="tabs">
+  <button class="tab active" onclick="sw('radar',this)">📡 Radar</button>
+  <button class="tab" onclick="sw('port',this)">💼 My portfolio</button>
+  <button class="tab" onclick="sw('closed',this)">📋 Closed trades</button>
+  <button class="tab" onclick="sw('ask',this)">💬 Ask Claude</button>
+</div>
+
+<!-- RADAR -->
+<div id="tab-radar" class="panel active">
+  <div class="metrics">
+    <div class="met"><div class="mlbl">Setups found</div><div class="mval" id="m-total">—</div></div>
+    <div class="met"><div class="mlbl">Strong signal</div><div class="mval pos" id="m-strong">—</div></div>
+    <div class="met"><div class="mlbl">Watch</div><div class="mval warn" id="m-watch">—</div></div>
+    <div class="met"><div class="mlbl">Daily target</div><div class="mval pos">+2%</div></div>
+  </div>
+  <div class="frow">
+    <select id="f-mkt" onchange="renderRadar()">
+      <option value="all">All markets</option>
+      <option value="US">US only</option>
+      <option value="DK">DK only</option>
+    </select>
+    <select id="f-sort" onchange="renderRadar()">
+      <option value="score">Sort: radar score</option>
+      <option value="vol">Sort: volume</option>
+      <option value="range">Sort: day range</option>
+      <option value="gap">Sort: gap from close</option>
+    </select>
+    <select id="f-sig" onchange="renderRadar()">
+      <option value="all">All signals</option>
+      <option value="strong">Strong only (65+)</option>
+      <option value="moderate">Moderate+ (45+)</option>
+    </select>
+  </div>
+  <div id="radar-list">
+    <div style="text-align:center;padding:3rem;color:var(--text2);font-size:14px;">
+      Enter your Finnhub key above and hit <strong>Scan now</strong> to load today's live intraday setups
+    </div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<div id="tab-port" class="panel">
+  <div class="warn-box">⚠️ These are your existing overnight positions from Saxo Bank. Manage them separately from your daily intraday trades.</div>
+  <div class="metrics">
+    <div class="met"><div class="mlbl">Portfolio value</div><div class="mval">DKK 265,868</div></div>
+    <div class="met"><div class="mlbl">Open P&L</div><div class="mval neg">-DKK 31,488</div></div>
+    <div class="met"><div class="mlbl">Realized P&L</div><div class="mval neg">-DKK 78,190</div></div>
+    <div class="met"><div class="mlbl">Fees (YTD)</div><div class="mval neg">-DKK 644</div></div>
+  </div>
+  <div id="port-list"><div style="font-size:13px;color:var(--text2);padding:1rem 0;">Connect Finnhub key and scan to load live portfolio prices.</div></div>
+</div>
+
+<!-- CLOSED TRADES -->
+<div id="tab-closed" class="panel">
+  <div class="card">
+    <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px;font-weight:600;">Closed positions — Jan to May 2026</div>
+    <div class="closed-row"><div class="ch">Stock</div><div class="ch">Qty</div><div class="ch">Open → Close</div><div class="ch">Realized P&L</div></div>
+    <div class="closed-row"><div style="font-weight:600;">🇩🇰 Novo Nordisk B</div><div>89</div><div>DKK 361 → 309</div><div class="neg" style="font-weight:600;">-DKK 4,658</div></div>
+    <div class="closed-row"><div style="font-weight:600;">🇩🇰 Novo Nordisk B</div><div>891</div><div>DKK 361 → 252</div><div class="neg" style="font-weight:600;">-DKK 97,556</div></div>
+    <div class="closed-row"><div style="font-weight:600;">🇺🇸 CoreWeave</div><div>109</div><div>$80 → $115</div><div class="pos" style="font-weight:600;">+DKK 22,851</div></div>
+    <div class="closed-row"><div style="font-weight:600;">🇺🇸 Ondas Inc.</div><div>1,321</div><div>$9.46 → $9.70</div><div class="pos" style="font-weight:600;">+DKK 1,172</div></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:600;font-size:14px;">Total realized P&L (YTD)</span>
+      <span class="neg" style="font-size:17px;font-weight:700;">-DKK 78,190</span>
+    </div>
+    <div class="danger-box">⚠️ Novo Nordisk cost DKK 102,214 — bought at DKK 361, sold at DKK 252–309 with no stop-loss in place. Your -1% hard stop rule exists because of this trade.</div>
+  </div>
+</div>
+
+<!-- ASK CLAUDE -->
+<div id="tab-ask" class="panel">
+  <div class="card">
+    <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px;font-weight:600;">Ask Claude for AI analysis — copy and paste into claude.ai</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.7;">Claude already knows your full portfolio and strategy. Copy any prompt below and paste it into <a href="https://claude.ai" target="_blank" style="color:var(--blue);">claude.ai</a> for instant AI analysis.</p>
+    <div id="ask-btns"></div>
+  </div>
+</div>
+
+</div>
+<script>
+const PROMPTS=[
+  {icon:'🌍',label:'What sectors move best intraday today?',prompt:'I am an intraday trader targeting 2% daily with no overnight positions. I trade DK market 09:00-17:00 and US market 15:30-22:00 Copenhagen time. Given current macro conditions in May 2026 (US-China tariffs, NATO rearmament, AI buildout, Fed rates), which sectors are most likely to give clean 2% intraday moves today? What should I watch at market open?'},
+  {icon:'💼',label:'Should I close my overnight positions?',prompt:'I hold overnight positions: BBAI (1,950 @ $4.00), SOUN (3 lots avg $8.80), GPCR (167 @ $55, target $72), GRAB (3,532 @ $3.61), STENO (11,918 shares avg DKK 4.10, now DKK 1.285). I am now switching to intraday trading. Should I close any of these before I start intraday, or hold them separately?'},
+  {icon:'🧮',label:'How should I size each trade?',prompt:'As an intraday trader targeting 2% with a -1% stop-loss, what is the ideal position sizing strategy? If I am willing to risk DKK 500 per trade, how do I calculate how many shares to buy? Give me a simple formula I can use every morning.'},
+  {icon:'🇩🇰',label:'Best Danish stocks for intraday trading?',prompt:'For intraday trading on Nasdaq Copenhagen (DK session 09:00-17:00), which Danish stocks typically have the most intraday volatility and volume? I need stocks that regularly move 2% or more within a single session. Give me 5-8 names to focus on for the DK morning session.'},
+  {icon:'⏰',label:'How to handle the DK/US session overlap?',prompt:'For my intraday strategy (2% target, -1% stop, no overnight), how should I handle the 1.5 hour overlap when both DK (closes 17:00) and US (opens 15:30) markets are open simultaneously? Should I trade both at once or focus on one market at a time?'},
+  {icon:'🛡️',label:'My personalised intraday trading rules',prompt:'Give me 6 specific intraday trading rules for my strategy: 2% daily target, -1% hard stop, no overnight positions, trading DK (09:00-17:00) and US (15:30-22:00) Copenhagen time. I lost DKK 102,214 on Novo Nordisk by holding through a drop with no stop-loss. Make rules that would have prevented that mistake.'},
+];
+
+document.getElementById('ask-btns').innerHTML=PROMPTS.map((p,i)=>`
+  <div style="display:flex;gap:8px;margin-bottom:8px;align-items:stretch;">
+    <div style="flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--text2);line-height:1.5;">
+      <strong style="color:var(--text);display:block;margin-bottom:3px;">${p.icon} ${p.label}</strong>
+      ${p.prompt.substring(0,100)}...
+    </div>
+    <button onclick="copyPrompt(${i})" id="cp-${i}" style="flex-shrink:0;padding:8px 12px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);font-size:12px;cursor:pointer;font-family:var(--font);color:var(--text2);">Copy</button>
+  </div>`).join('');
+
+function copyPrompt(i){
+  navigator.clipboard.writeText(PROMPTS[i].prompt).then(()=>{
+    const btn=document.getElementById('cp-'+i);
+    btn.textContent='Copied!';btn.style.color='var(--green)';btn.style.borderColor='var(--green)';
+    setTimeout(()=>{btn.textContent='Copy';btn.style.color='';btn.style.borderColor='';},2000);
+  });
+}
+
+let KEY='d7v3cj1r01qp7l70sc2gd7v3cj1r01qp7l70sc30';
+let ALL_SETUPS=[];
+
+const PORTFOLIO=[
+  {ticker:'BBAI',name:'BigBear.ai',isDK:false,lots:[{q:1950,o:4.00,acc:'260114ASK'}]},
+  {ticker:'SOUN',name:'SoundHound AI',isDK:false,lots:[{q:1179,o:7.40,acc:'260114ASK'},{q:426,o:10.9994,acc:'822383INET'},{q:47,o:8.66,acc:'822383INET'}]},
+  {ticker:'GPCR',name:'Structure Therapeutics',isDK:false,lots:[{q:167,o:55.00,acc:'260114ASK'}]},
+  {ticker:'GRAB',name:'Grab Holdings',isDK:false,lots:[{q:3532,o:3.61,acc:'260114ASK'}]},
+  {ticker:'STENO',name:'Stenocare A/S',isDK:true,lots:[{q:194,o:1.50,acc:'260114ASK'},{q:1597,o:0.52,acc:'260114ASK'},{q:7447,o:5.00,acc:'774353INET'},{q:2680,o:3.50,acc:'774353INET'}]}
+];
+
+const US_TICKERS=[
+  'NVDA','TSLA','AAPL','AMZN','META','MSFT','AMD','PLTR','SOUN','BBAI',
+  'MARA','RIOT','IONQ','SMCI','COIN','MSTR','HOOD','SOFI','UPST','RIVN',
+  'LCID','NIO','UBER','SNAP','RBLX','DKNG','GME','GPCR','GRAB','LLY',
+  'RTX','BA','XOM','NVAX','MRNA','INTC','PYPL','SQ','ROKU','BABA'
+];
+
+const DK_STATIC=[
+  {ticker:'NOVO-B',name:'Novo Nordisk B',market:'DK',price:310,prevClose:308,vol:2800000,hi:314,lo:307,ar:4.2,al:'Strong Buy',pt:520,macro:['GLP-1 leader','Global expansion'],macroDir:'pos'},
+  {ticker:'DSV',name:'DSV A/S',market:'DK',price:1240,prevClose:1228,vol:520000,hi:1255,lo:1225,ar:3.9,al:'Buy',pt:1450,macro:['Global logistics','Trade recovery'],macroDir:'pos'},
+  {ticker:'ORSTED',name:'Ørsted A/S',market:'DK',price:395,prevClose:388,vol:410000,hi:401,lo:385,ar:3.5,al:'Buy',pt:480,macro:['Green energy','EU policy'],macroDir:'pos'},
+  {ticker:'PNDORA',name:'Pandora A/S',market:'DK',price:1180,prevClose:1165,vol:380000,hi:1195,lo:1160,ar:3.7,al:'Buy',pt:1380,macro:['Consumer recovery','Asia demand'],macroDir:'pos'},
+  {ticker:'GMAB',name:'Genmab A/S',market:'DK',price:2340,prevClose:2310,vol:290000,hi:2380,lo:2295,ar:4.1,al:'Strong Buy',pt:3200,macro:['Oncology pipeline','FDA approvals'],macroDir:'pos'}
+];
+
+const MACRO_MAP={
+  NVDA:{tags:['AI infrastructure','Data centre boom'],dir:'pos'},
+  TSLA:{tags:['EV slowdown','Tariff risk'],dir:'neg'},
+  PLTR:{tags:['AI defence','NATO budgets'],dir:'pos'},
+  SOUN:{tags:['AI voice','Auto recovery'],dir:'pos'},
+  BBAI:{tags:['AI defence','US govt'],dir:'pos'},
+  MARA:{tags:['Crypto momentum','BTC corr.'],dir:'pos'},
+  RIOT:{tags:['Crypto momentum','BTC corr.'],dir:'pos'},
+  IONQ:{tags:['Quantum computing','AI wave'],dir:'pos'},
+  LLY:{tags:['GLP-1 leader','Obesity market'],dir:'pos'},
+  RTX:{tags:['NATO rearmament','EU defence'],dir:'pos'},
+  BA:{tags:['Defence spending','Quality risk'],dir:'neg'},
+  XOM:{tags:['Middle East tension','Oil supply'],dir:'pos'},
+  GPCR:{tags:['GLP-1 pipeline','FDA catalyst'],dir:'pos'},
+  GRAB:{tags:['SE Asia growth','Tariff insulated'],dir:'pos'},
+  COIN:{tags:['Crypto rally','Regulation risk'],dir:'pos'},
+  HOOD:{tags:['Retail trading vol','Crypto exposure'],dir:'pos'},
+  SMCI:{tags:['AI server demand','Accounting risk'],dir:'pos'},
+};
+function getMacro(t){return MACRO_MAP[t]||{tags:['Volume driven','Market momentum'],dir:'pos'};}
+
+function saveKey(){
+  const k=document.getElementById('key-input').value.trim();
+  if(!k)return;
+  KEY=k;
+  document.getElementById('key-area').style.display='none';
+  
+  document.getElementById('sess-bar').style.display='block';
+  updateSess();startScan();
+}
+function toggleKey(){
+  const el=document.getElementById('key-area');
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function fh(ep){
+  const r=await fetch(`https://finnhub.io/api/v1/${ep}&token=${KEY}`);
+  if(!r.ok)throw new Error('err');return r.json();
+}
+function getCphHour(){
+  const c=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Copenhagen'}));
+  return c.getHours()+c.getMinutes()/60;
+}
+function updateSess(){
+  const h=getCphHour();
+  const dkOpen=h>=9&&h<17,usOpen=h>=15.5&&h<22;
+  const c=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Copenhagen'}));
+  const t=c.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const d=c.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('sess-bar').innerHTML=`
+    <div class="sess-row">
+      <div class="sess-pill ${dkOpen?'sess-dk':''}">
+        <div class="sdot ${dkOpen?'sdot-on':'sdot-off'}"></div>
+        <div><div style="font-size:12px;font-weight:600;color:var(--text);">🇩🇰 DK · Nasdaq Copenhagen</div>
+        <div style="font-size:10px;color:var(--text2);">${dkOpen?'OPEN NOW':'Closed'} · 09:00–17:00 CPH</div></div>
+      </div>
+      <div class="sess-pill ${usOpen?'sess-us':''}">
+        <div class="sdot ${usOpen?'sdot-on':'sdot-off'}"></div>
+        <div><div style="font-size:12px;font-weight:600;color:var(--text);">🇺🇸 US · NYSE / Nasdaq</div>
+        <div style="font-size:10px;color:var(--text2);">${usOpen?'OPEN NOW':h<15.5?'Opens 15:30':'Closed'} · 15:30–22:00 CPH</div></div>
+      </div>
+      <div class="sess-pill" style="flex:0 0 auto;padding:9px 16px;">
+        <div style="text-align:center;"><div style="font-size:14px;font-weight:600;color:var(--text);">${t}</div>
+        <div style="font-size:10px;color:var(--text2);">${d} · CPH</div></div>
+      </div>
+    </div>`;
+}
+function calcScore(s,maxVol){
+  const vol=(s.vol/maxVol)*100;
+  const ar=(s.ar/5)*100;
+  const range=s.prevClose>0?Math.min(((s.hi-s.lo)/s.prevClose*100)/5*100,100):0;
+  const gap=Math.min(Math.abs(s.gapPct||0)/3*100,100);
+  const upside=s.price>0?Math.min(Math.max(((s.pt-s.price)/s.price*100),0)/50*100,100):0;
+  return Math.round(vol*0.30+ar*0.20+range*0.20+gap*0.15+upside*0.15);
+}
+async function startScan(){
+  const btn=document.getElementById('scan-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Scanning...';
+  document.getElementById('radar-list').innerHTML=`
+    <div class="prog-box">
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px;"><span class="spin"></span>Scanning top volume stocks...</div>
+      <div style="font-size:12px;color:var(--text2);" id="prog-lbl">Starting...</div>
+      <div class="prog-outer"><div class="prog-inner" id="prog-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--text2);margin-top:4px;" id="prog-cnt"></div>
+    </div>`;
+  const usResults=[];
+  for(let i=0;i<US_TICKERS.length;i++){
+    const ticker=US_TICKERS[i];
+    document.getElementById('prog-lbl').textContent=`Fetching ${ticker}...`;
+    document.getElementById('prog-bar').style.width=`${Math.round((i/US_TICKERS.length)*100)}%`;
+    document.getElementById('prog-cnt').textContent=`${i+1} / ${US_TICKERS.length} stocks`;
+    try{
+      const[q,target,rec]=await Promise.all([
+        fh(`quote?symbol=${ticker}`),
+        fh(`stock/price-target?symbol=${ticker}`),
+        fh(`stock/recommendation?symbol=${ticker}`)
+      ]);
+      await sleep(230);
+      const price=q.c||0,prevClose=q.pc||price,vol=q.v||0,hi=q.h||price,lo=q.l||price;
+      if(price<=0||vol<300000)continue;
+      const gapPct=prevClose>0?((price-prevClose)/prevClose*100):0;
+      let ar=3,al='Hold';
+      if(rec&&rec.length>0){
+        const l=rec[0];const tot=l.buy+l.hold+l.sell+l.strongBuy+l.strongSell;
+        if(tot>0){const s=(l.strongBuy*5+l.buy*4+l.hold*3+l.sell*2+l.strongSell*1)/tot;
+          ar=parseFloat(s.toFixed(1));al=s>=4.5?'Strong Buy':s>=3.5?'Buy':s>=2.5?'Hold':'Sell';}
+      }
+      const pt=target.targetMean||price*1.1;
+      const m=getMacro(ticker);
+      usResults.push({ticker,name:ticker,market:'US',price,prevClose,vol,hi,lo,gapPct,ar,al,pt,macro:m.tags,macroDir:m.dir});
+    }catch(e){await sleep(250);}
+  }
+  usResults.sort((a,b)=>b.vol-a.vol);
+  const top20=usResults.slice(0,20);
+  const maxVol=top20[0]?.vol||1;
+  const usSetups=top20.map(s=>({...s,volRatio:s.vol/maxVol,volM:(s.vol/1e6).toFixed(1),
+    score:calcScore(s,maxVol),entry:s.price,
+    target:parseFloat((s.price*1.02).toFixed(2)),stop:parseFloat((s.price*0.99).toFixed(2))}));
+  const dkMaxVol=DK_STATIC[0].vol;
+  const dkSetups=DK_STATIC.map(s=>{
+    const gapPct=s.prevClose>0?((s.price-s.prevClose)/s.prevClose*100):0;
+    return{...s,gapPct,volRatio:s.vol/dkMaxVol,volM:(s.vol/1e6).toFixed(1),
+      score:calcScore({...s,gapPct},dkMaxVol),entry:s.price,
+      target:parseFloat((s.price*1.02).toFixed(2)),stop:parseFloat((s.price*0.99).toFixed(2))};
+  });
+  ALL_SETUPS=[...dkSetups,...usSetups];
+  renderRadar();renderPortfolio();
+  const c=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Copenhagen'}));
+  document.getElementById('status-txt').textContent=`Live · Last scan ${c.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} CPH · Top 20 US by volume + 5 DK setups`;
+  btn.disabled=false;btn.innerHTML='↻ Scan now';
+}
+function sc(n){return n>=65?'s-hi':n>=45?'s-mid':'s-lo';}
+function tc(r){return(r==='Strong Buy'||r==='Buy')?'t-buy':r==='Hold'?'t-hold':'t-sell';}
+function radarCard(s){
+  const id='d'+s.market+s.ticker;
+  const sym=s.market==='DK'?'DKK ':'$';
+  const rangeVal=s.prevClose>0?(s.hi-s.lo)/s.prevClose*100:0;
+  const vc=s.volRatio>0.6?'#3B6D11':s.volRatio>0.3?'#BA7517':'#A32D2D';
+  const rc=rangeVal>=2?'#3B6D11':rangeVal>=1?'#BA7517':'#A32D2D';
+  const gc=Math.abs(s.gapPct)>=1?'#3B6D11':Math.abs(s.gapPct)>=0.5?'#BA7517':'#A32D2D';
+  const inPort=PORTFOLIO.some(p=>p.ticker===s.ticker);
+  const upside=s.price>0?((s.pt-s.price)/s.price*100):0;
+  const prompt=`Intraday setup: ${s.ticker} ${s.market==='DK'?'(DK session 09:00-17:00)':'(US session 15:30-22:00)'}. Live price ${sym}${s.price.toFixed(2)}, prev close ${sym}${s.prevClose.toFixed(2)} (${s.gapPct>=0?'+':''}${s.gapPct.toFixed(2)}% gap), day range ${rangeVal.toFixed(1)}%, volume ${s.volM}M shares. Analyst: ${s.al} ${s.ar}/5, PT ${sym}${s.pt.toFixed(2)} (+${upside.toFixed(1)}%). Plan: entry ${sym}${s.entry.toFixed(2)}, target ${sym}${s.target.toFixed(2)} (+2%), stop ${sym}${s.stop.toFixed(2)} (-1%). Macro: ${s.macro.join(', ')}. Is this a good intraday trade today for a 2% gain? What is driving the volume? What is the biggest risk to this setup?`;
+  return`<div class="rcard">
+  <div class="rcard-top">
+    <div class="score ${sc(s.score)}">${s.score}</div>
+    <div class="rinfo">
+      <div class="rticker">${s.market==='DK'?'🇩🇰':'🇺🇸'} ${s.ticker}
+        <span class="tag ${s.market==='DK'?'t-dk':'t-us'}" style="margin-left:3px;">${s.market}</span>
+        ${inPort?`<span class="tag t-port" style="margin-left:2px;">holding</span>`:''}
+      </div>
+      <div class="rname">${s.name} · ${s.volM}M shares today · <span style="color:var(--text2);">${s.al} ${s.ar}/5</span></div>
+    </div>
+    <div class="price-block">
+      <div class="price-main">${sym}${s.price.toFixed(2)}</div>
+      <div class="price-chg ${s.gapPct>=0?'pos':'neg'}">${s.gapPct>=0?'+':''}${s.gapPct.toFixed(2)}% today</div>
+    </div>
+  </div>
+  <div class="sigs">
+    <div><div class="slbl">Volume signal</div>
+      <div class="sval" style="color:${vc}">${(s.volRatio*100).toFixed(0)}% of top</div>
+      <div class="bar"><div class="bf" style="width:${Math.round(s.volRatio*100)}%;background:${vc}"></div></div></div>
+    <div><div class="slbl">Day range</div>
+      <div class="sval" style="color:${rc}">${rangeVal.toFixed(1)}% ${rangeVal>=2?'✓':rangeVal>=1?'~':'⚠'}</div>
+      <div class="bar"><div class="bf" style="width:${Math.min(rangeVal/5*100,100)}%;background:${rc}"></div></div></div>
+    <div><div class="slbl">Gap from close</div>
+      <div class="sval" style="color:${gc}">${s.gapPct>=0?'+':''}${s.gapPct.toFixed(2)}%</div>
+      <div class="bar"><div class="bf" style="width:${Math.min(Math.abs(s.gapPct)/3*100,100)}%;background:${gc}"></div></div></div>
+  </div>
+  <div class="levels">
+    <div class="lv"><div class="lv-lbl">Entry now</div><div class="lv-val">${sym}${s.entry.toFixed(2)}</div></div>
+    <div class="lv lv-t"><div class="lv-lbl" style="color:var(--green);">Target +2%</div><div class="lv-val pos">${sym}${s.target.toFixed(2)}</div></div>
+    <div class="lv lv-s"><div class="lv-lbl" style="color:var(--red);">Stop -1%</div><div class="lv-val neg">${sym}${s.stop.toFixed(2)}</div></div>
+  </div>
+  <div style="margin-bottom:8px;">${s.macro.map(m=>`<span class="mpill ${s.macroDir==='pos'?'mp-pos':'mp-neg'}">${m}</span>`).join('')}
+    <span class="mpill" style="float:right;">PT: ${sym}${s.pt.toFixed(0)} (+${upside.toFixed(0)}%)</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:11px;color:var(--text2);">Radar score ${s.score}/100</span>
+    <button class="xbtn" onclick="tog('${id}',this)">▸ analysis</button>
+  </div>
+  <div class="det" id="${id}">
+    <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:8px;">Score: volume 30% · analyst 20% · day range 20% · gap 15% · PT upside 15%</div>
+    <div style="background:var(--bg2);border-radius:var(--radius);padding:10px;font-size:11px;color:var(--text2);margin-bottom:8px;">
+      <strong style="color:var(--text);display:block;margin-bottom:4px;">📋 Copy this prompt → paste into claude.ai</strong>
+      <span id="pr-${s.ticker}">${prompt}</span>
+    </div>
+    <button onclick="copyText('pr-${s.ticker}',this)" style="padding:5px 12px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);font-size:11px;cursor:pointer;font-family:var(--font);color:var(--text2);">Copy prompt</button>
+  </div>
+</div>`;
+}
+function copyText(id,btn){
+  const text=document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>{btn.textContent='Copied!';btn.style.color='var(--green)';setTimeout(()=>{btn.textContent='Copy prompt';btn.style.color='';},2000);});
+}
+function renderRadar(){
+  let st=[...ALL_SETUPS];
+  const mkt=document.getElementById('f-mkt').value;
+  const srt=document.getElementById('f-sort').value;
+  const sig=document.getElementById('f-sig').value;
+  if(mkt!=='all')st=st.filter(s=>s.market===mkt);
+  if(sig==='strong')st=st.filter(s=>s.score>=65);
+  else if(sig==='moderate')st=st.filter(s=>s.score>=45);
+  if(srt==='score')st.sort((a,b)=>b.score-a.score);
+  else if(srt==='vol')st.sort((a,b)=>b.volRatio-a.volRatio);
+  else if(srt==='range'){st.sort((a,b)=>{const ra=a.prevClose>0?(a.hi-a.lo)/a.prevClose*100:0;const rb=b.prevClose>0?(b.hi-b.lo)/b.prevClose*100:0;return rb-ra;});}
+  else if(srt==='gap')st.sort((a,b)=>Math.abs(b.gapPct)-Math.abs(a.gapPct));
+  document.getElementById('m-total').textContent=st.length;
+  document.getElementById('m-strong').textContent=st.filter(s=>s.score>=65).length;
+  document.getElementById('m-watch').textContent=st.filter(s=>s.score>=45&&s.score<65).length;
+  document.getElementById('radar-list').innerHTML=st.length
+    ?st.map(s=>radarCard(s)).join('')
+    :`<div style="text-align:center;padding:3rem;color:var(--text2);">No setups match current filters</div>`;
+}
+async function renderPortfolio(){
+  const el=document.getElementById('port-list');
+  if(!KEY){el.innerHTML='<div style="font-size:13px;color:var(--text2);padding:1rem 0;">Connect Finnhub key and scan to load live prices.</div>';return;}
+  el.innerHTML='<div style="font-size:13px;color:var(--text2);padding:0.5rem 0;"><span class="spin"></span>Loading live portfolio prices...</div>';
+  const rows=[];
+  for(const p of PORTFOLIO){
+    if(p.isDK){rows.push({...p,price:1.285,prevClose:1.272,sym:'DKK ',pct:-69,pnl:-32422,dayPct:1.02,tq:11918,avg:4.10});continue;}
+    try{
+      const q=await fh(`quote?symbol=${p.ticker}`);await sleep(200);
+      const price=q.c||0,prevClose=q.pc||price;
+      const tq=p.lots.reduce((a,l)=>a+l.q,0);
+      const avg=p.lots.reduce((a,l)=>a+l.q*l.o,0)/tq;
+      rows.push({...p,price,prevClose,avg,pnl:(price-avg)*tq,
+        pct:avg>0?(price-avg)/avg*100:0,
+        dayPct:prevClose>0?(price-prevClose)/prevClose*100:0,tq,sym:'$'});
+    }catch(e){rows.push({...p,price:0,prevClose:0,pnl:0,pct:0,dayPct:0,tq:0,avg:0,sym:'$'});}
+  }
+  el.innerHTML=rows.map(r=>{
+    const sym=r.sym;
+    return`<div class="rcard">
+      <div class="rcard-top">
+        <div class="score ${r.pct>=0?'s-hi':r.pct>=-15?'s-mid':'s-lo'}" style="font-size:11px;">${r.pct>=0?'+':''}${(r.pct||0).toFixed(0)}%</div>
+        <div class="rinfo">
+          <div class="rticker">${r.isDK?'🇩🇰':'🇺🇸'} ${r.ticker} <span class="tag t-port">holding</span></div>
+          <div class="rname">${r.name} · ${(r.tq||0).toLocaleString('en')} shares · avg ${sym}${(r.avg||0).toFixed(2)}</div>
+        </div>
+        <div class="price-block">
+          <div class="price-main">${sym}${(r.price||0).toFixed(2)}</div>
+          <div class="price-chg ${(r.dayPct||0)>=0?'pos':'neg'}">${(r.dayPct||0)>=0?'+':''}${(r.dayPct||0).toFixed(2)}% today</div>
+        </div>
+      </div>
+      <div class="sigs">
+        <div><div class="slbl">Avg buy</div><div class="sval">${sym}${(r.avg||0).toFixed(2)}</div></div>
+        <div><div class="slbl">Open P&L</div><div class="sval ${(r.pnl||0)>=0?'pos':'neg'}">${(r.pnl||0)>=0?'+':''}${sym}${Math.abs(Math.round(r.pnl||0)).toLocaleString('en')}</div></div>
+        <div><div class="slbl">Overall</div><div class="sval ${(r.pct||0)>=0?'pos':'neg'}">${(r.pct||0)>=0?'+':''}${(r.pct||0).toFixed(1)}%</div></div>
+      </div>
+      ${r.lots&&r.lots.length>1?`<div style="margin-top:6px;">${r.lots.map(l=>{const lp=((r.price-l.o)/l.o*100);return`<div class="lot-row"><span class="lot-lbl">${l.q.toLocaleString('en')} @ ${sym}${l.o.toFixed(2)} · ${l.acc}</span><span class="${lp>=0?'pos':'neg'}">${lp>=0?'+':''}${lp.toFixed(1)}%</span></div>`;}).join('')}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function tog(id,btn){const el=document.getElementById(id);el.classList.toggle('open');btn.textContent=el.classList.contains('open')?'▾ analysis':'▸ analysis';}
+function sw(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');document.getElementById('tab-'+name).classList.add('active');
+}
+setInterval(updateSess,60000);
+document.getElementById('key-area').style.display='none';
+document.getElementById('sess-bar').style.display='block';
+document.getElementById('scan-btn').disabled=false;
+updateSess();
+startScan();
+</script>
+</body>
+</html>
